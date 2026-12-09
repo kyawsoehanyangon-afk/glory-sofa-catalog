@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glory Sofa | Sofa Collection</title>
+<meta name="description" content="Explore the Glory Sofa collection and current prices.">
+<style>
+:root{--ink:#171717;--muted:#777;--gold:#b99755;--paper:#f7f6f2;--line:#e8e5dd}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:#171717;color:#fff;text-align:center;padding:34px 18px 28px;border-bottom:3px solid var(--gold)}
+.brand{font-family:Georgia,serif;font-size:clamp(28px,6vw,42px);letter-spacing:2px;margin:0}.tag{color:#d8c59e;font-size:11px;letter-spacing:3px;margin:9px 0 0}
+main{max-width:1120px;margin:0 auto;padding:30px 18px 56px}.intro{text-align:center;margin:0 0 26px}.intro h2{font:normal 25px Georgia,serif;margin:0 0 8px}.intro p{margin:0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}.card{background:#fff;border:1px solid var(--line);border-radius:9px;overflow:hidden;box-shadow:0 4px 16px #00000008}.photo{width:100%;aspect-ratio:4/3;object-fit:cover;background:#eee;display:block}.info{padding:15px 16px 17px}.model{font-size:11px;letter-spacing:1.5px;color:var(--gold);font-weight:bold}.category{font:normal 20px Georgia,serif;margin:7px 0}.desc{font-size:13px;color:var(--muted);min-height:18px}.price{font-size:18px;font-weight:bold;margin:14px 0 9px}.status{display:inline-block;font-size:11px;border-radius:20px;padding:5px 10px;background:#edf5ed;color:#28633b}.status.unavailable{background:#f6eded;color:#9b3434}.empty,.error{background:#fff;border:1px solid var(--line);padding:20px;border-radius:8px;text-align:center;color:var(--muted)}
+footer{text-align:center;color:#888;font-size:11px;padding:22px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header><h1 class="brand">GLORY SOFA</h1><p class="tag">SOFA COLLECTION</p></header>
+<main><section class="intro"><h2>Discover Our Collection</h2><p>Explore our sofa models and current prices.</p></section><section id="catalog" class="grid"><div class="empty">Loading sofa collection…</div></section></main>
+<footer>GLORY SOFA &amp; MODERN FURNITURE</footer>
+<script>
+const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTnqbWzB07FSbtlQQX_hVOwjpfLW7t_RHkwLo5mBB85kRTzhPNcYeoIa27wU_6SOYprU7nl9tpRyFxN/pub?gid=0&single=true&output=csv';
+function parseCSV(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++;}else if(c==='"'){quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v.trim()!==''))rows.push(row);row=[];cell='';}else cell+=c;}if(cell.length||row.length){row.push(cell);rows.push(row);}return rows;}
+function driveImage(url){const s=(url||'').trim();if(!s)return '';let m=s.match(/\/file\/d\/([^/]+)/)||s.match(/[?&]id=([^&]+)/);return m?'https://drive.google.com/uc?export=view&id='+m[1]:s;}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function money(v){const n=Number(String(v??'').replace(/[^0-9.-]/g,''));return Number.isFinite(n)&&n>0?'MMK '+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n):'Price on request';}
+async function load(){const box=document.getElementById('catalog');try{const res=await fetch(CSV_URL,{cache:'no-store'});if(!res.ok)throw Error('Could not load the published Google Sheet.');const rows=parseCSV(await res.text());if(rows.length<2)throw Error('No product rows found in the published sheet.');const headers=rows[0].map(x=>x.trim().toLowerCase());const idx=(name)=>headers.indexOf(name.toLowerCase());const fields={model:idx('Model'),category:idx('Category'),price:idx('Price (MMK)'),description:idx('Description'),image:idx('Image URL'),status:idx('Status')};const products=rows.slice(1).map(r=>({model:r[fields.model],category:r[fields.category],price:r[fields.price],description:r[fields.description],image:r[fields.image],status:r[fields.status]})).filter(p=>p.model||p.category);if(!products.length)throw Error('No sofa models are listed yet.');box.innerHTML=products.map(p=>{const available=(p.status||'').trim().toLowerCase()==='available';const image=driveImage(p.image);return `<article class="card">${image?`<img class="photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" loading="lazy" onerror="this.style.display='none'">`:'<div class="photo"></div>'}<div class="info"><div class="model">${esc(p.model)}</div><h3 class="category">${esc(p.category)}</h3><div class="desc">${esc(p.description)}</div><div class="price">${esc(money(p.price))}</div><span class="status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span></div></article>`}).join('');}catch(e){box.innerHTML=`<div class="error">${esc(e.message)}<br><br>Please check the published Google Sheets CSV link and try again.</div>`;}}
+load();
+</script>
+</body></html>
