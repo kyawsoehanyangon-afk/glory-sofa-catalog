@@ -10,23 +10,66 @@
 header{background:#171717;color:#fff;text-align:center;padding:34px 18px 28px;border-bottom:3px solid var(--gold)}
 .brand{font-family:Georgia,serif;font-size:clamp(28px,6vw,42px);letter-spacing:2px;margin:0}.tag{color:#d8c59e;font-size:11px;letter-spacing:3px;margin:9px 0 0}
 main{max-width:1120px;margin:0 auto;padding:30px 18px 56px}.intro{text-align:center;margin:0 0 26px}.intro h2{font:normal 25px Georgia,serif;margin:0 0 8px}.intro p{margin:0;color:var(--muted);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}.card{background:#fff;border:1px solid var(--line);border-radius:9px;overflow:hidden;box-shadow:0 4px 16px #00000008}.photo{width:100%;aspect-ratio:4/3;object-fit:cover;background:#eee;display:block}.info{padding:15px 16px 17px}.model{font-size:11px;letter-spacing:1.5px;color:var(--gold);font-weight:bold}.category{font:normal 20px Georgia,serif;margin:7px 0}.desc{font-size:13px;color:var(--muted);min-height:18px}.price{font-size:18px;font-weight:bold;margin:14px 0 9px}.status{display:inline-block;font-size:11px;border-radius:20px;padding:5px 10px;background:#edf5ed;color:#28633b}.status.unavailable{background:#f6eded;color:#9b3434}.empty,.error{background:#fff;border:1px solid var(--line);padding:20px;border-radius:8px;text-align:center;color:var(--muted)}
+.tools{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(190px,1fr);gap:12px;margin:0 0 12px}
+.tools input,.tools select{width:100%;min-width:0;padding:13px 14px;border:1px solid #dcd7ca;border-radius:7px;background:#fff;color:var(--ink);font-size:14px;outline:none}
+.tools input:focus,.tools select:focus{border-color:var(--gold);box-shadow:0 0 0 2px #b9975522}
+.results-count{font-size:12px;color:var(--muted);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:9px;overflow:hidden;box-shadow:0 4px 16px #00000008}
+.photo{width:100%;aspect-ratio:4/3;object-fit:cover;background:#eee;display:block}
+.info{padding:15px 16px 17px}.model{font-size:11px;letter-spacing:1.5px;color:var(--gold);font-weight:bold}
+.category{font:normal 20px Georgia,serif;margin:7px 0}.desc{font-size:13px;color:var(--muted);min-height:18px}
+.price{font-size:18px;font-weight:bold;margin:14px 0 9px}
+.status{display:inline-block;font-size:11px;border-radius:20px;padding:5px 10px;background:#edf5ed;color:#28633b}
+.status.unavailable{background:#f6eded;color:#9b3434}
+.empty,.error{background:#fff;border:1px solid var(--line);padding:20px;border-radius:8px;text-align:center;color:var(--muted);grid-column:1/-1}
 footer{text-align:center;color:#888;font-size:11px;padding:22px;border-top:1px solid var(--line)}
+@media(max-width:560px){main{padding:24px 14px 42px}.tools{grid-template-columns:1fr;gap:9px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.info{padding:12px}.category{font-size:17px}.price{font-size:15px}}
+@media(max-width:360px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header><h1 class="brand">GLORY SOFA</h1><p class="tag">SOFA COLLECTION</p></header>
-<main><section class="intro"><h2>Discover Our Collection</h2><p>Explore our sofa models and current prices.</p></section><section id="catalog" class="grid"><div class="empty">Loading sofa collection…</div></section></main>
+<main>
+<section class="intro"><h2>Discover Our Collection</h2><p>Explore our sofa models and current prices.</p></section>
+<section class="tools" aria-label="Search and filter sofa collection">
+<input id="searchInput" type="search" placeholder="Search sofa models..." aria-label="Search sofa models">
+<select id="categoryFilter" aria-label="Filter by category"><option value="">All Categories</option></select>
+</section>
+<p id="resultsCount" class="results-count" aria-live="polite">Loading collection…</p>
+<section id="catalog" class="grid"><div class="empty">Loading sofa collection…</div></section>
+</main>
 <footer>GLORY SOFA &amp; MODERN FURNITURE</footer>
 <script>
 const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTnqbWzB07FSbtlQQX_hVOwjpfLW7t_RHkwLo5mBB85kRTzhPNcYeoIa27wU_6SOYprU7nl9tpRyFxN/pub?gid=0&single=true&output=csv';
+let allProducts = [];
 function parseCSV(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++;}else if(c==='"'){quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v.trim()!==''))rows.push(row);row=[];cell='';}else cell+=c;}if(cell.length||row.length){row.push(cell);rows.push(row);}return rows;}
-
-function driveImage(url){const s=(url||'').trim();if(!s)return '';let m=s.match(/\/file\/d\/([^/]+)/)||s.match(/[?&]id=([^&]+)/);return m?`https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`:s;}
-
+function driveImage(url){const s=(url||'').trim();if(!s)return '';let m=s.match(/\/file\/d\/([^/]+)/)||s.match(/[?&]id=([^&]+)/);return m?'https://drive.google.com/uc?export=view&id='+m[1]:s;}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function money(v){const n=Number(String(v??'').replace(/[^0-9.-]/g,''));return Number.isFinite(n)&&n>0?'MMK '+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n):'Price on request';}
-async function load(){const box=document.getElementById('catalog');try{const res=await fetch(CSV_URL,{cache:'no-store'});if(!res.ok)throw Error('Could not load the published Google Sheet.');const rows=parseCSV(await res.text());if(rows.length<2)throw Error('No product rows found in the published sheet.');const headers=rows[0].map(x=>x.trim().toLowerCase());const idx=(name)=>headers.indexOf(name.toLowerCase());const fields={model:idx('Model'),category:idx('Category'),price:idx('Price (MMK)'),description:idx('Description'),image:idx('Image URL'),status:idx('Status')};const products=rows.slice(1).map(r=>({model:r[fields.model],category:r[fields.category],price:r[fields.price],description:r[fields.description],image:r[fields.image],status:r[fields.status]})).filter(p=>p.model||p.category);if(!products.length)throw Error('No sofa models are listed yet.');box.innerHTML=products.map(p=>{const available=(p.status||'').trim().toLowerCase()==='available';const image=driveImage(p.image);return `<article class="card">${image?`<img class="photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" loading="lazy" onerror="this.style.display='none'">`:'<div class="photo"></div>'}<div class="info"><div class="model">${esc(p.model)}</div><h3 class="category">${esc(p.category)}</h3><div class="desc">${esc(p.description)}</div><div class="price">${esc(money(p.price))}</div><span class="status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span></div></article>`}).join('');}catch(e){box.innerHTML=`<div class="error">${esc(e.message)}<br><br>Please check the published Google Sheets CSV link and try again.</div>`;}}
+function renderProducts(){
+const box=document.getElementById('catalog'),term=document.getElementById('searchInput').value.trim().toLowerCase(),category=document.getElementById('categoryFilter').value;
+const filtered=allProducts.filter(p=>{const okCategory=!category||(p.category||'').trim()===category;const haystack=[p.model,p.category,p.description].join(' ').toLowerCase();return okCategory&&(!term||haystack.includes(term));});
+document.getElementById('resultsCount').textContent=`Showing ${filtered.length} of ${allProducts.length} sofa models`;
+if(!filtered.length){box.innerHTML='<div class="empty">No matching sofa models found.</div>';return;}
+box.innerHTML=filtered.map(p=>{const available=(p.status||'').trim().toLowerCase()==='available',image=driveImage(p.image);return `<article class="card">${image?`<img class="photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" loading="lazy" onerror="this.style.display='none'">`:'<div class="photo"></div>'}<div class="info"><div class="model">${esc(p.model)}</div><h3 class="category">${esc(p.category)}</h3><div class="desc">${esc(p.description)}</div><div class="price">${esc(money(p.price))}</div><span class="status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span></div></article>`;}).join('');
+}
+async function load(){
+const box=document.getElementById('catalog');
+try{
+const res=await fetch(CSV_URL,{cache:'no-store'});if(!res.ok)throw Error('Could not load the published Google Sheet.');
+const rows=parseCSV(await res.text());if(rows.length<2)throw Error('No product rows found in the published sheet.');
+const headers=rows[0].map(x=>x.trim().toLowerCase()),idx=name=>headers.indexOf(name.toLowerCase()),value=(r,i)=>i>=0?(r[i]||''):'';
+const f={model:idx('Model'),category:idx('Category'),price:idx('Price (MMK)'),description:idx('Description'),image:idx('Image URL'),status:idx('Status')};
+allProducts=rows.slice(1).map(r=>({model:value(r,f.model),category:value(r,f.category),price:value(r,f.price),description:value(r,f.description),image:value(r,f.image),status:value(r,f.status)})).filter(p=>p.model||p.category);
+if(!allProducts.length)throw Error('No sofa models are listed yet.');
+const categories=[...new Set(allProducts.map(p=>(p.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+document.getElementById('categoryFilter').innerHTML='<option value="">All Categories</option>'+categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+renderProducts();
+}catch(e){box.innerHTML=`<div class="error">${esc(e.message)}<br><br>Please check the published Google Sheets CSV link and try again.</div>`;document.getElementById('resultsCount').textContent='Collection could not be loaded';}
+}
+document.getElementById('searchInput').addEventListener('input',renderProducts);
+document.getElementById('categoryFilter').addEventListener('change',renderProducts);
 load();
 </script>
 </body></html>
