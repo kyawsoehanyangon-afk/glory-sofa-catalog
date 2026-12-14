@@ -143,7 +143,15 @@ const normalizeCategory=value=>String(value||'').trim().toLocaleLowerCase();
 const filtered=allProducts.filter(p=>{const okCategory=!category||normalizeCategory(p.category)===normalizeCategory(category);const haystack=[p.model,p.category,p.description].join(' ').toLowerCase();return okCategory&&(!term||haystack.includes(term));});
 document.getElementById('resultsCount').textContent=`Showing ${filtered.length} of ${allProducts.length} sofa models`;
 if(!filtered.length){box.innerHTML='<div class="empty">No matching sofa models found.</div>';return;}
-box.innerHTML=filtered.map(p=>{const available=(p.status||'').trim().toLowerCase()==='available',image=driveImage(p.image),productIndex=allProducts.indexOf(p);return `<article class="card" role="button" tabindex="0" aria-label="View details for ${esc(p.model||p.category)}" onclick="openProductDetail(${productIndex})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProductDetail(${productIndex})}">${image?`<img class="photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" loading="lazy" onerror="this.style.display='none'">`:'<div class="photo"></div>'}<div class="info"><div class="model">${esc(p.model)}</div><h3 class="category">${esc(p.category)}</h3><div class="desc">${esc(p.description)}</div><div class="price">${esc(money(p.price))}</div><span class="status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span></div></article>`;}).join('');
+box.innerHTML=filtered.map(p=>{const available=(p.status||'').trim().toLowerCase()==='available',image=driveImage(p.image),productIndex=allProducts.indexOf(p);return `<article class="card" role="button" tabindex="0" aria-label="View details for ${esc(p.model||p.category)}" onclick="openProductDetail(${productIndex})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProductDetail(${productIndex})}">${image?`<img class="photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" loading="lazy" data-category="${esc(p.category)}" onclick="event.stopPropagation();showCategory(this.dataset.category)" onerror="this.style.display='none'">`:'<div class="photo"></div>'}<div class="info"><div class="model">${esc(p.model)}</div><h3 class="category">${esc(p.category)}</h3><div class="desc">${esc(p.description)}</div><div class="price">${esc(money(p.price))}</div><span class="status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span></div></article>`;}).join('');
+}
+function showCategory(category){
+const filter=document.getElementById('categoryFilter');
+const match=[...filter.options].find(option=>option.value.trim().toLocaleLowerCase()===String(category||'').trim().toLocaleLowerCase());
+if(!match)return;
+filter.value=match.value;
+renderProducts();
+document.getElementById('catalog').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function openProductDetail(index){
 const p=allProducts[index];if(!p)return;
