@@ -68,6 +68,19 @@ main{padding:27px 13px 42px}
 footer{padding-bottom:82px}
 }
 @media(max-width:360px){.grid{grid-template-columns:1fr}}
+
+/* Product detail overlay */
+.card{cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 9px 26px #0003}
+.card:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.detail-overlay{position:fixed;inset:0;z-index:1000;background:#030813dd;display:none;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+.detail-overlay.open{display:flex}
+.detail-panel{position:relative;width:min(680px,100%);max-height:92vh;overflow:auto;background:#101b2b;color:#f4f8fc;border:1px solid #29445f;border-radius:14px;box-shadow:0 20px 70px #0009}
+.detail-close{position:sticky;top:10px;float:right;margin:10px 10px 0 0;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:#20344c;color:#fff;font-size:25px;cursor:pointer}
+.detail-photo{display:block;width:100%;max-height:430px;object-fit:contain;background:#080e18;clear:both}
+.detail-info{padding:20px 22px 24px}.detail-model{font-size:12px;letter-spacing:1.5px;color:var(--blue);font-weight:700}.detail-category{font:normal 25px Georgia,serif;margin:7px 0 12px}.detail-desc{color:#c2cfdd;line-height:1.7;white-space:pre-wrap}.detail-price{font-size:22px;font-weight:700;margin:18px 0 10px}.detail-status{display:inline-block;padding:6px 12px;border-radius:20px;background:#193b2b;color:#9be0b5;font-size:12px}.detail-status.unavailable{background:#48272b;color:#ffc0c0}
+@media(max-width:640px){.detail-overlay{padding:10px}.detail-panel{max-height:94vh}.detail-photo{max-height:48vh}.detail-info{padding:16px}.detail-category{font-size:22px}}
+
 </style>
 </head>
 <body>
@@ -90,6 +103,12 @@ footer{padding-bottom:82px}
 <p id="resultsCount" class="results-count" aria-live="polite">Loading collection…</p>
 <section id="catalog" class="grid"><div class="empty">Loading sofa collection…</div></section>
 </main>
+<div class="detail-overlay" id="productDetail" aria-hidden="true" onclick="if(event.target===this)closeProductDetail()">
+  <div class="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detailCategory">
+    <button class="detail-close" type="button" aria-label="Close product details" onclick="closeProductDetail()">&times;</button>
+    <div id="detailContent"></div>
+  </div>
+</div>
 <section class="contact" id="contact">
 <div class="contact-inner">
 <h2>Visit Our Showroom</h2>
@@ -118,8 +137,18 @@ const normalizeCategory=value=>String(value||'').trim().toLocaleLowerCase();
 const filtered=allProducts.filter(p=>{const okCategory=!category||normalizeCategory(p.category)===normalizeCategory(category);const haystack=[p.model,p.category,p.description].join(' ').toLowerCase();return okCategory&&(!term||haystack.includes(term));});
 document.getElementById('resultsCount').textContent=`Showing ${filtered.length} of ${allProducts.length} sofa models`;
 if(!filtered.length){box.innerHTML='<div class="empty">No matching sofa models found.</div>';return;}
-box.innerHTML=filtered.map(p=>{const available=(p.status||'').trim().toLowerCase()==='available',image=driveImage(p.image);return `<article class="card">${image?`<img class="photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" loading="lazy" onerror="this.style.display='none'">`:'<div class="photo"></div>'}<div class="info"><div class="model">${esc(p.model)}</div><h3 class="category">${esc(p.category)}</h3><div class="desc">${esc(p.description)}</div><div class="price">${esc(money(p.price))}</div><span class="status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span></div></article>`;}).join('');
+box.innerHTML=filtered.map(p=>{const available=(p.status||'').trim().toLowerCase()==='available',image=driveImage(p.image),productIndex=allProducts.indexOf(p);return `<article class="card" role="button" tabindex="0" aria-label="View details for ${esc(p.model||p.category)}" onclick="openProductDetail(${productIndex})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProductDetail(${productIndex})}">${image?`<img class="photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" loading="lazy" onerror="this.style.display='none'">`:'<div class="photo"></div>'}<div class="info"><div class="model">${esc(p.model)}</div><h3 class="category">${esc(p.category)}</h3><div class="desc">${esc(p.description)}</div><div class="price">${esc(money(p.price))}</div><span class="status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span></div></article>`;}).join('');
 }
+function openProductDetail(index){
+const p=allProducts[index];if(!p)return;
+const image=driveImage(p.image),available=(p.status||'').trim().toLowerCase()==='available';
+const content=document.getElementById('detailContent');
+content.innerHTML=`${image?`<img class="detail-photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" onerror="this.style.display='none'">`:''}<div class="detail-info"><div class="detail-model">${esc(p.model)}</div><h2 class="detail-category" id="detailCategory">${esc(p.category)}</h2><div class="detail-desc">${esc(p.description||'')}</div><div class="detail-price">${esc(money(p.price))}</div><span class="detail-status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span></div>`;
+const overlay=document.getElementById('productDetail');overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';overlay.querySelector('.detail-close').focus();
+}
+function closeProductDetail(){const overlay=document.getElementById('productDetail');overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeProductDetail();});
+
 async function load(){
 const box=document.getElementById('catalog');
 try{
