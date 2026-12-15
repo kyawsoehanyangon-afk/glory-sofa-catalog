@@ -50,6 +50,16 @@ main{max-width:1160px;margin:0 auto;padding:34px 18px 54px}
 footer{background:#070b13;color:#93a2b4;text-align:center;font-size:11px;padding:20px 14px;line-height:1.8}
 .mobile-call{display:none}
 @media(max-width:640px){
+/* Mobile only: make the category dropdown arrow smaller. Desktop remains unchanged. */
+.tools select{
+  -webkit-appearance:none;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23697586' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 14px center;
+  background-size:10px 7px;
+  padding-right:36px;
+}
 .topbar{font-size:10px}
 header{padding:17px 14px 21px}
 .logo{width:clamp(155px,42vw,185px)}
@@ -78,7 +88,6 @@ footer{padding-bottom:82px}
 .detail-panel{position:relative;width:min(680px,100%);max-height:92vh;overflow:auto;background:#101b2b;color:#f4f8fc;border:1px solid #29445f;border-radius:14px;box-shadow:0 20px 70px #0009}
 .detail-close{position:sticky;top:10px;float:right;margin:10px 10px 0 0;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:#20344c;color:#fff;font-size:25px;cursor:pointer}
 .detail-photo{display:block;width:100%;max-height:430px;object-fit:contain;background:#080e18;clear:both}
-.detail-photo-wrap{position:relative;clear:both}.detail-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:42px;height:42px;border:0;border-radius:50%;background:#20344cdd;color:#fff;font-size:27px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}.detail-nav:hover{background:#1689d8}.detail-nav.prev{left:12px}.detail-nav.next{right:12px}.detail-nav:disabled{opacity:.3;cursor:default}
 .detail-info{padding:20px 22px 24px}.detail-model{font-size:12px;letter-spacing:1.5px;color:var(--blue);font-weight:700}.detail-category{font:normal 25px Georgia,serif;margin:7px 0 12px}.detail-desc{color:#c2cfdd;line-height:1.7;white-space:pre-wrap}.detail-price{font-size:22px;font-weight:700;margin:18px 0 10px}.detail-status{display:inline-block;padding:6px 12px;border-radius:20px;background:#193b2b;color:#9be0b5;font-size:12px}.detail-status.unavailable{background:#48272b;color:#ffc0c0}
 @media(max-width:640px){.detail-overlay{padding:10px}.detail-panel{max-height:94vh}.detail-photo{max-height:48vh}.detail-info{padding:16px}.detail-category{font-size:22px}}
 
@@ -138,55 +147,23 @@ function driveImage(url){
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function money(v){const n=Number(String(v??'').replace(/[^0-9.-]/g,''));return Number.isFinite(n)&&n>0?'MMK '+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n):'Price on request';}
-const CATEGORY_LIST=['1,2,3 Sets','L Shape Sets','U Shape Sets','Curved Shape Sofa','Smart Beds','Gold Stainless Steel Beds','Leather Beds','Family Size Beds','Kids Leather Beds','Bean Bag Sofa','Coffee Tables','Bedside Tables','Foot Stools','Throw Pillows'];
 function renderProducts(){
 const box=document.getElementById('catalog'),term=document.getElementById('searchInput').value.trim().toLowerCase(),category=document.getElementById('categoryFilter').value;
 const normalizeCategory=value=>String(value||'').trim().toLocaleLowerCase();
-if(!category){
- const visibleCategories=CATEGORY_LIST.filter(name=>!term||name.toLowerCase().includes(term));
- document.getElementById('resultsCount').textContent=`Showing ${visibleCategories.length} of ${CATEGORY_LIST.length} categories`;
- if(!visibleCategories.length){box.innerHTML='<div class="empty">No matching categories found.</div>';return;}
- box.innerHTML=visibleCategories.map(name=>{const products=allProducts.filter(p=>normalizeCategory(p.category)===normalizeCategory(name));const first=products.find(p=>(p.image||'').trim());const image=first?driveImage(first.image):'';return `<article class="card" role="button" tabindex="0" aria-label="Open ${esc(name)} category" onclick="showCategory('${esc(name).replace(/&#39;/g,"\'")}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showCategory('${esc(name).replace(/&#39;/g,"\'")}')}">${image?`<img class="photo" src="${esc(image)}" alt="${esc(name)}" loading="lazy" onerror="this.style.display='none'">`:'<div class="photo"></div>'}<div class="info"><h3 class="category">${esc(name)}</h3><div class="desc">${products.length} ${products.length===1?'model':'models'}</div></div></article>`;}).join('');
- return;
-}
-const filtered=allProducts.filter(p=>normalizeCategory(p.category)===normalizeCategory(category)&&(!term||[p.model,p.category,p.description].join(' ').toLowerCase().includes(term)));
-document.getElementById('resultsCount').textContent=`Showing ${filtered.length} of ${allProducts.filter(p=>normalizeCategory(p.category)===normalizeCategory(category)).length} sofa models`;
+const filtered=allProducts.filter(p=>{const okCategory=!category||normalizeCategory(p.category)===normalizeCategory(category);const haystack=[p.model,p.category,p.description].join(' ').toLowerCase();return okCategory&&(!term||haystack.includes(term));});
+document.getElementById('resultsCount').textContent=`Showing ${filtered.length} of ${allProducts.length} sofa models`;
 if(!filtered.length){box.innerHTML='<div class="empty">No matching sofa models found.</div>';return;}
 box.innerHTML=filtered.map(p=>{const available=(p.status||'').trim().toLowerCase()==='available',image=driveImage(p.image),productIndex=allProducts.indexOf(p);return `<article class="card" role="button" tabindex="0" aria-label="View details for ${esc(p.model||p.category)}" onclick="openProductDetail(${productIndex})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProductDetail(${productIndex})}">${image?`<img class="photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" loading="lazy" onerror="this.style.display='none'">`:'<div class="photo"></div>'}<div class="info"><div class="model">${esc(p.model)}</div><h3 class="category">${esc(p.category)}</h3><div class="desc">${esc(p.description)}</div><div class="price">${esc(money(p.price))}</div><span class="status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span></div></article>`;}).join('');
 }
-function showCategory(category){
-const filter=document.getElementById('categoryFilter');
-const match=[...filter.options].find(option=>option.value.trim().toLocaleLowerCase()===String(category||'').trim().toLocaleLowerCase());
-if(!match)return;
-filter.value=match.value;
-renderProducts();
-document.getElementById('catalog').scrollIntoView({behavior:'smooth',block:'start'});
-}
-let detailProductIndexes=[];
-let detailPosition=0;
-function renderDetailProduct(){
-const index=detailProductIndexes[detailPosition];const p=allProducts[index];if(!p)return;
-const image=driveImage(p.image),available=(p.status||'').trim().toLowerCase()==='available';
-const content=document.getElementById('detailContent');
-const hasPrevious=detailPosition>0,hasNext=detailPosition<detailProductIndexes.length-1;
-content.innerHTML=`${image?`<div class="detail-photo-wrap"><img class="detail-photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" onerror="this.style.display='none'"><button class="detail-nav prev" type="button" aria-label="Previous product" onclick="showAdjacentProduct(-1)" ${hasPrevious?'':'disabled'}>‹</button><button class="detail-nav next" type="button" aria-label="Next product" onclick="showAdjacentProduct(1)" ${hasNext?'':'disabled'}>›</button></div>`:''}<div class="detail-info"><div class="detail-model">${esc(p.model)}</div><h2 class="detail-category" id="detailCategory">${esc(p.category)}</h2><div class="detail-desc">${esc(p.description||'')}</div><div class="detail-price">${esc(money(p.price))}</div><span class="detail-status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span><div class="detail-position">${detailPosition+1} / ${detailProductIndexes.length}</div></div>`;
-}
 function openProductDetail(index){
 const p=allProducts[index];if(!p)return;
-const category=document.getElementById('categoryFilter').value||p.category;
-const term=document.getElementById('searchInput').value.trim().toLowerCase();
-detailProductIndexes=allProducts.map((item,i)=>({item,i})).filter(({item})=>String(item.category||'').trim().toLowerCase()===String(category||'').trim().toLowerCase()&&(!term||[item.model,item.category,item.description].join(' ').toLowerCase().includes(term))).map(({i})=>i);
-if(!detailProductIndexes.includes(index))detailProductIndexes=[index];
-detailPosition=detailProductIndexes.indexOf(index);renderDetailProduct();
+const image=driveImage(p.image),available=(p.status||'').trim().toLowerCase()==='available';
+const content=document.getElementById('detailContent');
+content.innerHTML=`${image?`<img class="detail-photo" src="${esc(image)}" alt="${esc(p.model||p.category)}" onerror="this.style.display='none'">`:''}<div class="detail-info"><div class="detail-model">${esc(p.model)}</div><h2 class="detail-category" id="detailCategory">${esc(p.category)}</h2><div class="detail-desc">${esc(p.description||'')}</div><div class="detail-price">${esc(money(p.price))}</div><span class="detail-status ${available?'':'unavailable'}">${esc(p.status||'Contact us')}</span></div>`;
 const overlay=document.getElementById('productDetail');overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';overlay.querySelector('.detail-close').focus();
 }
-function showAdjacentProduct(direction){const next=detailPosition+direction;if(next<0||next>=detailProductIndexes.length)return;detailPosition=next;renderDetailProduct();}
 function closeProductDetail(){const overlay=document.getElementById('productDetail');overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
-let detailTouchStartX=0;
-const detailPanel=document.querySelector('.detail-panel');
-detailPanel.addEventListener('touchstart',event=>{detailTouchStartX=event.changedTouches[0].screenX;},{passive:true});
-detailPanel.addEventListener('touchend',event=>{const delta=event.changedTouches[0].screenX-detailTouchStartX;if(Math.abs(delta)>55)showAdjacentProduct(delta<0?1:-1);},{passive:true});
-document.addEventListener('keydown',event=>{if(event.key==='Escape')closeProductDetail();else if(document.getElementById('productDetail').classList.contains('open')&&event.key==='ArrowRight')showAdjacentProduct(1);else if(document.getElementById('productDetail').classList.contains('open')&&event.key==='ArrowLeft')showAdjacentProduct(-1);});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeProductDetail();});
 
 async function load(){
 const box=document.getElementById('catalog');
@@ -197,7 +174,8 @@ const headers=rows[0].map(x=>x.trim().toLowerCase()),idx=name=>headers.indexOf(n
 const f={model:idx('Model'),category:idx('Category'),price:idx('Price (MMK)'),description:idx('Description'),image:idx('Image URL'),status:idx('Status')};
 allProducts=rows.slice(1).map(r=>({model:value(r,f.model),category:value(r,f.category),price:value(r,f.price),description:value(r,f.description),image:value(r,f.image),status:value(r,f.status)})).filter(p=>p.model||p.category);
 if(!allProducts.length)throw Error('No sofa models are listed yet.');
-document.getElementById('categoryFilter').innerHTML='<option value="">All Categories</option>'+CATEGORY_LIST.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+const categories=['1,2,3 Sets','L Shape Sets','U Shape Sets','Curved Shape Sofa','Smart Beds','Gold Stainless Steel Beds','Leather Beds','Family Size Beds','Kids Leather Beds','Bean Bag Sofa','Coffee Tables','Bedside Tables','Foot Stools','Throw Pillows'];
+document.getElementById('categoryFilter').innerHTML='<option value="">All Categories</option>'+categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
 document.getElementById('categoryFilter').value='';
 renderProducts();
 }catch(e){box.innerHTML=`<div class="error">${esc(e.message)}<br><br>Please check the published Google Sheets CSV link and try again.</div>`;document.getElementById('resultsCount').textContent='Collection could not be loaded';}
